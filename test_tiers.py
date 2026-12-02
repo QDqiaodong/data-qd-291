@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from demo import exercise
+from demo import exercise, export_exercise
 from tiers import Sample, Series, Summary
 
 
@@ -12,6 +12,14 @@ class TierTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             self.assertEqual(exercise(Path(tmp) / 'series.db'),
                              (2, ((Summary(0, 2, 12, 3, 9),), (Sample(10, 13),))))
+
+    def test_export_demo_resumes_across_compaction(self):
+        with TemporaryDirectory() as tmp:
+            pending, tail, overflowed = export_exercise(Path(tmp) / 'export.db')
+            self.assertEqual((pending.number, pending.start, pending.end, pending.kind),
+                             (1, 0, 3, 'raw'))
+            self.assertEqual(tail.summary, Summary(3, 2, 8, -1, 9))
+            self.assertTrue(overflowed)
 
     def test_overflow_rolls_back_the_watermark_and_raw_delete(self):
         with TemporaryDirectory() as tmp:
